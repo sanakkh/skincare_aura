@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المفضلة | Aura</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+ <script src="js/darkmode.js"></script> 
+</head>
+<body>
+    <header>
+        <div class="container navbar">
+            <div class="logo"><a href="index.html">أورا للتجميل</a></div>
+            <button class="mobile-menu-btn" id="mobile-menu-btn"><i data-lucide="menu"></i></button>
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html">الرئيسية</a>
+                <a href="products.html">المنتجات</a>
+                <a href="companies.html">الشركات</a>
+                <a href="subscriptions.html">الاشتراكات</a>
+            </nav>
+            <div class="nav-icons">
+                <a href="favorites.html" class="icon-btn" title="المفضلة" style="color: var(--primary-color)"><i data-lucide="heart"></i><span class="badge hidden" id="fav-badge">0</span></a>
+                <a href="cart.html" class="icon-btn" title="سلة المشتريات"><i data-lucide="shopping-bag"></i><span class="badge hidden" id="cart-badge">0</span></a>
+                <div id="user-menu"></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-header" style="padding: 30px 0;">
+        <div class="container">
+            <h1>قائمة المفضلة</h1>
+        </div>
+    </div>
+
+    <div class="container mb-4">
+        <div id="fav-items" class="grid grid-4">
+            <div class="loading">جاري التحميل...</div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await app.init();
+            loadFavorites();
+        });
+
+        async function loadFavorites() {
+            const res = await api.getFavorites(app.user?.id || null, app.session_id);
+            const container = document.getElementById('fav-items');
+            
+            if (res.success) {
+                if(res.favorites.length === 0) {
+                    container.style.display = 'block';
+                    container.innerHTML = '<div class="glass-card" style="padding: 60px; text-align: center; grid-column: 1/-1;">لا توجد منتجات في المفضلة بعد.<br><a href="products.html" class="btn btn-primary mt-4">تصفح المنتجات الآن</a></div>';
+                    return;
+                }
+                
+                container.style.display = 'grid';
+                container.innerHTML = res.favorites.map(p => app.renderProductCard(p, true)).join('');
+                lucide.createIcons();
+            } else {
+                container.innerHTML = `<div class="alert alert-error">${res.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

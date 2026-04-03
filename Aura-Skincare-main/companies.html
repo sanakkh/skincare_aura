@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الشركات | Aura</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+ <script src="js/darkmode.js"></script> 
+</head>
+<body>
+    <header>
+        <div class="container navbar">
+            <div class="logo"><a href="index.html">أورا للتجميل</a></div>
+            <button class="mobile-menu-btn" id="mobile-menu-btn"><i data-lucide="menu"></i></button>
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html">الرئيسية</a>
+                <a href="products.html">المنتجات</a>
+                <a href="companies.html" style="color: var(--primary-color);">الشركات</a>
+                <a href="subscriptions.html">الاشتراكات</a>
+            </nav>
+            <div class="nav-icons">
+                <a href="favorites.html" class="icon-btn" title="المفضلة"><i data-lucide="heart"></i><span class="badge hidden" id="fav-badge">0</span></a>
+                <a href="cart.html" class="icon-btn" title="سلة المشتريات"><i data-lucide="shopping-bag"></i><span class="badge hidden" id="cart-badge">0</span></a>
+                <div id="user-menu"></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-header">
+        <div class="container">
+            <h1>شركاؤنا في الجمال</h1>
+        </div>
+    </div>
+
+    <div class="container mb-4">
+        <div class="form-group" style="max-width: 500px; margin: 0 auto 40px;">
+            <input type="text" id="search-brand" class="form-control" placeholder="ابحث عن شركة..." onkeyup="filterBrands()">
+        </div>
+        
+        <div class="grid grid-4" id="brands-grid">
+            <div class="loading">جاري تحميل الشركات...</div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await app.init();
+            loadCompanies();
+            lucide.createIcons();
+        });
+        
+        async function loadCompanies() {
+            const grid = document.getElementById('brands-grid');
+            const res = await api.getCompanies();
+            if (res.success) {
+                if (res.companies.length === 0) {
+                    grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center">لا توجد شركات حالياً</div>';
+                    return;
+                }
+                grid.innerHTML = res.companies.map(c => `
+                    <a href="products.html?brand=${c.name}" class="product-card text-center" style="padding: 40px 20px;">
+                        <h3 style="font-size: 24px; color: var(--text-main);">${c.name}</h3>
+                        <p style="color: var(--text-muted); font-size: 14px; margin-top: 10px;">${c.description || ''}</p>
+                    </a>
+                `).join('');
+            } else {
+                grid.innerHTML = '<div class="alert alert-error">خطأ في تحميل البيانات</div>';
+            }
+        }
+        
+        function filterBrands() {
+            const input = document.getElementById('search-brand').value.toLowerCase();
+            const cards = document.querySelectorAll('#brands-grid a');
+            cards.forEach(card => {
+                const title = card.querySelector('h3').textContent.toLowerCase();
+                if (title.includes(input)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

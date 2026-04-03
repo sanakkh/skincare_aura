@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم | Aura</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/darkmode.js"></script> 
+    <style>
+        .stat-card { background: white; padding: 20px; border-radius: 12px; box-shadow: var(--shadow-sm); text-align: center; }
+        .stat-card h3 { color: var(--text-muted); font-size: 14px; margin-bottom: 10px; }
+        .stat-card .value { font-size: 28px; font-weight: bold; color: var(--primary-color); }
+        .dashboard-section { padding: 25px; background: white; border-radius: 18px; box-shadow: var(--shadow-sm); margin-bottom: 30px; border: 1px solid var(--border-color); }
+        .dashboard-section h2 { font-size: 18px; margin-bottom: 20px; color: var(--primary-color); display: flex; align-items: center; gap: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 15px; text-align: right; border-bottom: 1px solid var(--border-color); font-size: 14px; }
+        th { font-weight: bold; color: var(--text-muted); background: #fdfaf9; }
+        .shipping-list { max-height: 400px; overflow-y: auto; }
+        .shipping-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container navbar">
+            <div class="logo"><a href="index.html">أورا للتجميل</a></div>
+            <button class="mobile-menu-btn" id="mobile-menu-btn"><i data-lucide="menu"></i></button>
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html">الرئيسية</a>
+                <a href="products.html">المنتجات</a>
+                <a href="companies.html">الشركات</a>
+                <a href="subscriptions.html">الاشتراكات</a>
+            </nav>
+            <div class="nav-icons">
+                <a href="favorites.html" class="icon-btn" title="المفضلة"><i data-lucide="heart"></i><span class="badge hidden" id="fav-badge">0</span></a>
+                <a href="cart.html" class="icon-btn" title="سلة المشتريات"><i data-lucide="shopping-bag"></i><span class="badge hidden" id="cart-badge">0</span></a>
+                <div id="user-menu"></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-header"><div class="container"><h1>لوحة التحكم</h1><p id="user-greeting">مرحباً بك!</p></div></div>
+
+    <div class="container mb-4 mt-4">
+        <div id="manager-stats" class="hidden grid grid-4 gap-3 mb-4">
+            <div class="stat-card"><h3>الشركات</h3><div class="value" id="stat-companies">0</div></div>
+            <div class="stat-card"><h3>المنتجات</h3><div class="value" id="stat-products">0</div></div>
+            <div class="stat-card"><h3>المشتركون</h3><div class="value" id="stat-users">0</div></div>
+            <div class="stat-card"><h3>اشتراكات نشطة</h3><div class="value" id="stat-active-subs">0</div></div>
+        </div>
+
+        <!-- Management Panel -->
+        <div id="manager-panel" class="hidden">
+            <div class="grid grid-2 gap-3">
+                <!-- Add/Edit Product -->
+                <div class="dashboard-section">
+                    <h2 id="product-form-title"><i data-lucide="plus-circle"></i> إضافة منتج</h2>
+                    <form id="form-product" onsubmit="handleProductSubmit(event)">
+                        <input type="hidden" id="p-id">
+                        <div class="form-group"><input type="text" id="p-name" class="form-control" placeholder="اسم المنتج" required></div>
+                        <div class="grid grid-2">
+                            <div class="form-group"><input type="number" id="p-price" class="form-control" placeholder="السعر DZD" required></div>
+                            <div class="form-group"><input type="number" id="p-qty" class="form-control" placeholder="الكمية"></div>
+                        </div>
+                        <div class="grid grid-2">
+                            <div class="form-group"><select id="p-cat" class="form-control"><option value="Skincare">بشرة</option><option value="Makeup">مكياج</option></select></div>
+                            <div class="form-group"><select id="p-brand" class="form-control" required><option value="">الشركة...</option></select></div>
+                        </div>
+                        <div class="form-group"><input type="file" id="p-img" class="form-control"></div>
+                        <button type="submit" class="btn btn-primary btn-block" id="p-btn">إضافة</button>
+                        <button type="button" class="btn btn-outline btn-block hidden" id="p-cancel" onclick="resetProductForm()">إلغاء التعديل</button>
+                    </form>
+                </div>
+
+                <!-- Add/Edit Company -->
+                <div class="dashboard-section">
+                    <h2 id="company-form-title"><i data-lucide="building"></i> إضافة شركة</h2>
+                    <form id="form-company" onsubmit="handleCompanySubmit(event)">
+                        <input type="hidden" id="c-id">
+                        <div class="form-group"><input type="text" id="c-name" class="form-control" placeholder="اسم الشركة" required></div>
+                        <div class="form-group"><textarea id="c-desc" class="form-control" placeholder="الوصف" rows="3"></textarea></div>
+                        <button type="submit" class="btn btn-primary btn-block" id="c-btn">حفظ</button>
+                        <button type="button" class="btn btn-outline btn-block hidden" id="c-cancel" onclick="resetCompanyForm()">إلغاء</button>
+                    </form>
+                    
+                    <div id="admin-only-sections" class="hidden mt-4 pt-4 border-top">
+                        <h2><i data-lucide="truck"></i> أسعار الشحن</h2>
+                        <div class="shipping-list" id="shipping-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-section">
+                <h2><i data-lucide="package"></i> إدارة المنتجات</h2>
+                <table><thead><tr><th>المنتج</th><th>الشركة</th><th>الكمية</th><th>إجراءات</th></tr></thead><tbody id="products-list"></tbody></table>
+            </div>
+
+            <div class="grid grid-2 gap-3">
+                <div class="dashboard-section"><h2><i data-lucide="briefcase"></i> الشركات</h2><table><tbody id="companies-list"></tbody></table></div>
+                <div class="dashboard-section"><h2><i data-lucide="users"></i> المشرفون</h2><table id="workers-table"><thead><tr><th>الاسم</th><th>إجراءات</th></tr></thead><tbody id="workers-list"></tbody></table></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals & Context Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        let allProducts = [];
+        let allCompanies = [];
+        let allShipping = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await app.init();
+            if(!app.user || app.user.role === 'Member') window.location.href = 'index.html';
+            
+            if(app.user.role === 'Admin') document.getElementById('admin-only-sections').classList.remove('hidden');
+            
+            document.getElementById('manager-stats').classList.remove('hidden');
+            document.getElementById('manager-panel').classList.remove('hidden');
+            
+            loadDashboard();
+        });
+
+        async function loadDashboard() {
+            const stats = await api.getStats(app.user.role);
+            if(stats.success) {
+                document.getElementById('stat-companies').textContent = stats.stats.companies;
+                document.getElementById('stat-products').textContent = stats.stats.products;
+                document.getElementById('stat-users').textContent = stats.stats.users;
+                document.getElementById('stat-active-subs').textContent = stats.stats.active_subs;
+            }
+
+            loadProducts();
+            loadCompanies();
+            if(app.user.role === 'Admin') loadShipping();
+            loadWorkers();
+        }
+
+        async function loadProducts() {
+            const res = await api.getProducts();
+            if(res.success) {
+                allProducts = res.products;
+                const list = document.getElementById('products-list');
+                list.innerHTML = res.products.map(p => `
+                    <tr><td>${p.name}</td><td>${p.brand}</td><td>${p.quantity}</td>
+                    <td>
+                        <button class="btn-edit" onclick="editProduct(${p.id})"><i data-lucide="edit"></i></button>
+                        <button class="btn-delete" onclick="deleteProduct(${p.id})"><i data-lucide="trash-2"></i></button>
+                    </td></tr>
+                `).join('');
+                lucide.createIcons();
+            }
+        }
+
+        async function loadCompanies() {
+            const res = await api.getCompanies();
+            if(res.success) {
+                allCompanies = res.companies;
+                document.getElementById('p-brand').innerHTML = '<option value="">الشركة...</option>' + 
+                    res.companies.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+                
+                document.getElementById('companies-list').innerHTML = res.companies.map(c => `
+                    <tr><td>${c.name}</td>
+                    <td>
+                        <button class="btn-edit" onclick="editCompany(${c.id})"><i data-lucide="edit"></i></button>
+                        <button class="btn-delete" onclick="deleteCompany(${c.id})"><i data-lucide="trash-2"></i></button>
+                    </td></tr>
+                `).join('');
+                lucide.createIcons();
+            }
+        }
+
+        async function loadShipping() {
+            const res = await api.getShippingRates();
+            if(res.success) {
+                document.getElementById('shipping-list').innerHTML = res.rates.map(r => `
+                    <div class="shipping-item">
+                        <span>${r.wilaya_name}</span>
+                        <input type="number" value="${r.price}" onchange="updateShippingPrice(${r.id}, this.value)" style="width:80px; padding:5px; border-radius:5px; border:1px solid #ddd;">
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function loadWorkers() {
+            const res = await api.request('auth.php?action=list_workers'); // Generic list workers
+            // Simplified: for demo we use a mockup list or just add user functionality
+        }
+
+        // Actions
+        async function handleProductSubmit(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            const id = document.getElementById('p-id').value;
+            formData.append('action', id ? 'update' : 'add');
+            if(id) formData.append('id', id);
+            formData.append('user_id', app.user.id);
+            formData.append('name', document.getElementById('p-name').value);
+            formData.append('price', document.getElementById('p-price').value);
+            formData.append('quantity', document.getElementById('p-qty').value);
+            formData.append('category', document.getElementById('p-cat').value);
+            formData.append('brand', document.getElementById('p-brand').value);
+            const img = document.getElementById('p-img').files[0];
+            if(img) formData.append('image', img);
+
+            const res = id ? await api.updateProduct(formData) : await api.addProduct(formData);
+            alert(res.message);
+            if(res.success) { resetProductForm(); loadProducts(); }
+        }
+
+        function editProduct(id) {
+            const p = allProducts.find(x => x.id == id);
+            document.getElementById('p-id').value = p.id;
+            document.getElementById('p-name').value = p.name;
+            document.getElementById('p-price').value = p.price;
+            document.getElementById('p-qty').value = p.quantity;
+            document.getElementById('p-cat').value = p.category;
+            document.getElementById('p-brand').value = p.brand;
+            document.getElementById('p-btn').textContent = 'تحديث المنتج';
+            document.getElementById('p-cancel').classList.remove('hidden');
+            document.getElementById('product-form-title').innerHTML = '<i data-lucide="edit"></i> تعديل منتج';
+            lucide.createIcons();
+        }
+
+        function resetProductForm() {
+            document.getElementById('form-product').reset();
+            document.getElementById('p-id').value = '';
+            document.getElementById('p-btn').textContent = 'إضافة';
+            document.getElementById('p-cancel').classList.add('hidden');
+            document.getElementById('product-form-title').innerHTML = '<i data-lucide="plus-circle"></i> إضافة منتج';
+            lucide.createIcons();
+        }
+
+        async function updateShippingPrice(id, price) {
+            const res = await api.updateShippingRate(app.user.id, id, price);
+            if(!res.success) alert(res.message);
+        }
+
+        async function deleteProduct(id) { if(confirm('حذف؟')) { await api.deleteProduct(app.user.id, id); loadProducts(); } }
+        async function deleteCompany(id) { if(confirm('حذف؟')) { await api.deleteCompany(app.user.id, id); loadCompanies(); } }
+        
+        function editCompany(id) {
+            const c = allCompanies.find(x => x.id == id);
+            document.getElementById('c-id').value = c.id;
+            document.getElementById('c-name').value = c.name;
+            document.getElementById('c-desc').value = c.description;
+            document.getElementById('c-btn').textContent = 'تحديث الشركة';
+            document.getElementById('c-cancel').classList.remove('hidden');
+        }
+
+        async function handleCompanySubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('c-id').value;
+            const res = id ? await api.updateCompany(app.user.id, id, document.getElementById('c-name').value, document.getElementById('c-desc').value)
+                           : await api.addCompany(app.user.id, document.getElementById('c-name').value, document.getElementById('c-desc').value);
+            alert(res.message);
+            if(res.success) { resetCompanyForm(); loadCompanies(); }
+        }
+
+        function resetCompanyForm() {
+            document.getElementById('form-company').reset();
+            document.getElementById('c-id').value = '';
+            document.getElementById('c-btn').textContent = 'حفظ';
+            document.getElementById('c-cancel').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

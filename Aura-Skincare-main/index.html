@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أورا للتجميل | Aura Cosmetics</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+ <script src="js/darkmode.js"></script> 
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="container navbar">
+            <div class="logo"><a href="index.html">أورا للتجميل</a></div>
+            
+            <button class="mobile-menu-btn" id="mobile-menu-btn"><i data-lucide="menu"></i></button>
+
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html">الرئيسية</a>
+                <a href="products.html">المنتجات</a>
+                <a href="companies.html">الشركات</a>
+                <a href="subscriptions.html">الاشتراكات</a>
+            </nav>
+            
+            <div class="nav-icons">
+                <a href="favorites.html" class="icon-btn" title="المفضلة"><i data-lucide="heart"></i><span class="badge hidden" id="fav-badge">0</span></a>
+                <a href="cart.html" class="icon-btn" title="سلة المشتريات"><i data-lucide="shopping-bag"></i><span class="badge hidden" id="cart-badge">0</span></a>
+                <div id="user-menu">
+                    <!-- Dynamic user menu -->
+                </div>
+            </div>
+        </div>
+    </header>
+<!-- Hero Panel جديد -->
+<section class="hero-panel">
+  <div class="hero-text">
+    <h1>اكتشفي جمالك الطبيعي</h1>
+    <p>منتجات عناية بالبشرة والشعر مختارة بعناية لتمنحك إشراقة دائمة.</p>
+    <div class="d-flex gap-3 justify-content-center">
+      <a href="products.html" class="btn btn-primary">تسوقي الآن</a>
+      <a href="subscriptions.html" class="btn btn-outline">اكتشفي الاشتراكات</a>
+    </div>
+  </div>
+
+  <div class="hero-slider">
+    <button class="nav-btn next">❮</button>
+    <div class="slide active"><img src="images/product1.png" alt="منتج 1"></div>
+    <div class="slide"><img src="images/product2.png" alt="منتج 2"></div>
+    <div class="slide"><img src="images/product3.png" alt="منتج 3"></div>
+    <div class="slide"><img src="images/product4.png" alt="منتج 4"></div>
+    <div class="slide"><img src="images/product5.png" alt="منتج 5"></div>
+    <button class="nav-btn prev">❯</button>
+  </div>
+</section>
+ <script>
+    let slides = document.querySelectorAll('.slide');
+    let index = 0;
+    function showSlide(i) {
+      slides.forEach(s => s.classList.remove('active'));
+      slides[i].classList.add('active');
+    }
+    setInterval(() => {
+      index = (index + 1) % slides.length;
+      showSlide(index);
+    }, 3000);
+    document.querySelector('.next').addEventListener('click', () => {
+      index = (index - 1 + slides.length) % slides.length;
+      showSlide(index);
+    });
+    document.querySelector('.prev').addEventListener('click', () => {
+      index = (index + 1) % slides.length;
+      showSlide(index);
+    });
+  </script>
+<!-- Categories Panel جديد -->
+<section class="categories">
+  <h2>تسوقي حسب الفئات</h2>
+  <div class="category-list">
+    <a href="products.html?category=Skincare" class="category-item">
+      <img src="images/cat1.png" alt="العناية بالبشرة">
+      <p>العناية بالبشرة</p>
+    </a>
+    <a href="products.html?category=Hair Care" class="category-item">
+      <img src="images/cat2.png" alt="العناية بالشعر">
+      <p>العناية بالشعر</p>
+    </a>
+    <a href="products.html?category=Body Care" class="category-item">
+      <img src="images/cat3.png" alt="العناية بالجسم">
+      <p>العناية بالجسم</p>
+    </a>
+    <a href="products.html?category=Perfumes" class="category-item">
+      <img src="images/cat4.png" alt="عطور">
+      <p>عطور</p>
+    </a>
+  </div>
+</section>
+
+
+    <!-- Subscriptions CTA -->
+<div class="modern-flex-section">
+    <div class="section-text-content joined-club-text">
+        <h3>انضمي إلى نادي أورا للتجميل</h3>
+        <p>احصلي على خصومات حصرية، منتجات مجانية، وتوصيل مجاني عند الاشتراك في باقاتنا الشهرية أو السنوية.</p>
+    </div>
+    <div class="section-action-content">
+        <a href="subscriptions.html" class="btn btn-primary">عرض الباقات</a>
+    </div>
+</div>
+
+
+
+
+
+    <!-- For You (Featured) -->
+    <section class="container mb-4">
+        <h2 class="section-title">خصيصاً لكِ</h2>
+        <div id="for-you-grid" class="grid grid-4">
+            <!-- Injected by JS -->
+            <div class="loading">جاري تحميل المنتجات...</div>
+        </div>
+    </section>
+
+
+    <!-- Partner Brands -->
+    <section class="container mb-4">
+        <h2 class="section-title">شركاؤنا</h2>
+        <div class="grid grid-4" style="gap: 15px;">
+            <a href="companies.html" class="product-card text-center" style="padding: 20px"><strong style="font-size: 20px; color: var(--text-muted);">Aura</strong></a>
+            <a href="companies.html" class="product-card text-center" style="padding: 20px"><strong style="font-size: 20px; color: var(--text-muted);">Naturella</strong></a>
+            <a href="companies.html" class="product-card text-center" style="padding: 20px"><strong style="font-size: 20px; color: var(--text-muted);">Glamour</strong></a>
+            <a href="companies.html" class="product-card text-center" style="padding: 20px"><strong style="font-size: 20px; color: var(--text-muted);">Glowy</strong></a>
+        </div>
+        <div class="text-center mt-4">
+            <a href="companies.html" class="btn btn-outline">عرض كل الشركات</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container footer-grid grid grid-4">
+            <div class="footer-col">
+                <div class="logo mb-2">أورا للتجميل</div>
+                <p style="color: var(--text-muted); font-size: 14px;">منصتك الأولى لاكتشاف أفضل منتجات العناية بالبشرة والمكياج في العالم العربي.</p>
+            </div>
+            <div class="footer-col">
+                <h3>تسوق</h3>
+                <ul>
+                    <li><a href="products.html">كل المنتجات</a></li>
+                    <li><a href="companies.html">الشركات</a></li>
+                    <li><a href="subscriptions.html">الاشتراكات</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h3>حسابي</h3>
+                <ul>
+                    <li><a href="login.html">تسجيل الدخول</a></li>
+                    <li><a href="dashboard.html">لوحة التحكم</a></li>
+                    <li><a href="favorites.html">المفضلة</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h3>مساعدة</h3>
+                <ul>
+                    <li><a href="#">تواصل معنا</a></li>
+                    <li><a href="#">الأسئلة الشائعة</a></li>
+                    <li><a href="#">سياسة الخصوصية</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 أورا للتجميل. جميع الحقوق محفوظة.</p>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await app.initHome();
+            lucide.createIcons();
+        });
+    </script>
+
+
+</body>
+</html>

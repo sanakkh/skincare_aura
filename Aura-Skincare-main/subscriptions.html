@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الاشتراكات | Aura</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/darkmode.js"></script>
+    <style>
+        /* ── Subscription Cards ── */
+        .sub-card { padding:40px 28px; border-radius:20px; border:2px solid var(--border-color); background:var(--surface-color); text-align:center; transition:all .3s; position:relative; }
+        .sub-card:hover { border-color:var(--primary-color); box-shadow:var(--shadow-md); transform:translateY(-4px); }
+        .sub-card.featured { border-color:var(--primary-color); background:var(--secondary-color); }
+        .sub-card.pro-card { border-color:#FFD700; background:linear-gradient(135deg,#FFFBF0,#FFF8E1); }
+        .sub-badge { position:absolute; top:-14px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:5px 18px; border-radius:20px; font-size:13px; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,.1); }
+        .sub-price { font-size:38px; font-weight:800; color:var(--primary-color); }
+        .sub-price span { font-size:15px; font-weight:400; color:var(--text-muted); }
+        .sub-feature { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:14px; text-align:right; }
+        .sub-feature i { flex-shrink:0; }
+
+        /* ── Checkout Modal ── */
+        .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:9999; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(6px); opacity:0; pointer-events:none; transition:opacity .3s; padding:20px; }
+        .modal-overlay.show { opacity:1; pointer-events:all; }
+        .modal-box { background:var(--surface-color); border-radius:24px; max-width:480px; width:100%; box-shadow:0 30px 80px rgba(0,0,0,.3); transform:translateY(30px) scale(.96); transition:transform .35s cubic-bezier(.34,1.56,.64,1); overflow:hidden; }
+        .modal-overlay.show .modal-box { transform:translateY(0) scale(1); }
+        .modal-header { padding:28px 28px 0; }
+        .modal-body { padding:20px 28px 28px; }
+        .modal-pkg-banner { background:var(--gradient-accent); color:white; padding:18px; border-radius:14px; margin-bottom:20px; text-align:center; }
+        .modal-pkg-name { font-size:20px; font-weight:800; margin-bottom:4px; }
+        .modal-pkg-price { font-size:28px; font-weight:700; opacity:.95; }
+        .modal-section { margin-bottom:18px; }
+        .modal-section h4 { font-size:13px; color:var(--text-muted); margin-bottom:10px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+        .user-info-row { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--bg-color); border-radius:10px; margin-bottom:8px; font-size:14px; }
+        .user-info-row i { color:var(--primary-color); flex-shrink:0; width:16px; height:16px; }
+        .payment-note { font-size:13px; color:var(--text-muted); background:var(--bg-color); padding:12px; border-radius:10px; margin-bottom:18px; text-align:center; }
+        .step-indicator { display:flex; gap:6px; margin-bottom:20px; }
+        .step { flex:1; height:4px; border-radius:2px; background:var(--border-color); transition:background .4s; }
+        .step.done { background:var(--primary-color); }
+
+        /* ── Success Screen in Modal ── */
+        .sub-success { text-align:center; padding:20px 0; }
+        .sub-success-icon { width:70px; height:70px; border-radius:50%; background:linear-gradient(135deg,#E8F5E9,#C8E6C9); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+    </style>
+</head>
+<body>
+
+<!-- ── Subscription Checkout Modal ── -->
+<div class="modal-overlay" id="sub-modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <h3 style="font-size:18px;font-weight:700">إتمام الاشتراك</h3>
+                <button onclick="closeModal()" style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--secondary-color);border:none;"><i data-lucide="x" style="width:18px;height:18px"></i></button>
+            </div>
+            <div class="step-indicator">
+                <div class="step done" id="step1"></div>
+                <div class="step" id="step2"></div>
+            </div>
+        </div>
+        <div class="modal-body">
+            <!-- Step 1: Confirm Details -->
+            <div id="modal-step1">
+                <div class="modal-pkg-banner" id="modal-banner">
+                    <div class="modal-pkg-name" id="modal-pkg-name">باقة برو</div>
+                    <div class="modal-pkg-price" id="modal-pkg-price">8,000 DZD / شهر</div>
+                </div>
+                <div class="modal-section">
+                    <h4>معلوماتك</h4>
+                    <div id="user-info-display"></div>
+                    <!-- Guest Fields (shown only if not logged in) -->
+                    <div id="guest-sub-fields" class="hidden">
+                        <div class="form-group"><input type="text" id="sub-name" class="form-control" placeholder="الاسم الكامل"></div>
+                        <div class="form-group"><input type="email" id="sub-email" class="form-control" placeholder="البريد الإلكتروني"></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="goToPayment()">التالي — بيانات الدفع ←</button>
+            </div>
+
+            <!-- Step 2: Payment -->
+            <div id="modal-step2" class="hidden">
+                <div class="payment-note">🔒 هذه نسخة تجريبية — أدخل بيانات وهمية للاختبار</div>
+                <div class="modal-section">
+                    <h4>بيانات الدفع</h4>
+                    <div class="form-group"><input type="text" id="pay-card" class="form-control" placeholder="رقم البطاقة (مثال: 1234 5678 9012 3456)" maxlength="19"></div>
+                    <div class="grid grid-2">
+                        <div class="form-group"><input type="text" id="pay-exp" class="form-control" placeholder="MM/YY" maxlength="5"></div>
+                        <div class="form-group"><input type="text" id="pay-cvv" class="form-control" placeholder="CVV" maxlength="3"></div>
+                    </div>
+                    <div class="form-group"><input type="text" id="pay-name" class="form-control" placeholder="الاسم على البطاقة"></div>
+                </div>
+                <div style="display:flex;gap:10px">
+                    <button class="btn btn-outline" onclick="backToStep1()" style="flex:1">← رجوع</button>
+                    <button class="btn btn-primary" onclick="confirmSubscription()" style="flex:2" id="confirm-sub-btn">تأكيد الدفع والاشتراك</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Success -->
+            <div id="modal-step3" class="hidden">
+                <div class="sub-success">
+                    <div class="sub-success-icon"><i data-lucide="check-circle" style="width:38px;height:38px;color:#4CAF50"></i></div>
+                    <h3 style="margin-bottom:8px">تم الاشتراك بنجاح! 🎉</h3>
+                    <p id="success-msg" style="color:var(--text-muted);font-size:14px;margin-bottom:20px"></p>
+                    <button class="btn btn-primary btn-block" onclick="closeModal();window.location.reload()">ممتاز!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<header>
+    <div class="container navbar">
+        <div class="logo"><a href="index.html">أورا للتجميل</a></div>
+        <button class="mobile-menu-btn" id="mobile-menu-btn"><i data-lucide="menu"></i></button>
+        <nav class="nav-links" id="nav-links">
+            <a href="index.html">الرئيسية</a>
+            <a href="products.html">المنتجات</a>
+            <a href="companies.html">الشركات</a>
+            <a href="subscriptions.html" style="color:var(--primary-color)">الاشتراكات</a>
+        </nav>
+        <div class="nav-icons">
+            <a href="favorites.html" class="icon-btn"><i data-lucide="heart"></i><span class="badge hidden" id="fav-badge">0</span></a>
+            <a href="cart.html" class="icon-btn"><i data-lucide="shopping-bag"></i><span class="badge hidden" id="cart-badge">0</span></a>
+            <div id="user-menu"></div>
+        </div>
+    </div>
+</header>
+
+<div class="page-header">
+    <div class="container">
+        <h1>باقات الاشتراك</h1>
+        <p style="margin-top:10px;opacity:.9">اختاري الباقة المناسبة لك واستمتعي بمميزات حصرية ✨</p>
+    </div>
+</div>
+
+<div class="container mb-4">
+    <div id="current-sub-alert" class="alert alert-success hidden mb-4 text-center" style="border-radius:16px;font-size:15px">
+        ✅ أنت مشترك حالياً في <strong id="current-sub-pkg"></strong> (<span id="current-sub-type"></span>)، 
+        تنتهي في <strong id="current-sub-end"></strong>.
+    </div>
+
+    <div class="grid grid-3" style="max-width:1100px;margin:0 auto;gap:24px">
+        <!-- Basic -->
+        <div class="sub-card" id="card-basic">
+            <h3 style="font-size:22px;margin-bottom:12px">باقة بيسك</h3>
+            <div class="sub-price">2,000 <span>DZD / شهر</span></div>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px">(20,000 دج سنوياً)</p>
+            <div style="margin-bottom:24px">
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:var(--success-color)"></i> توصيل مجاني للطلبات فوق 5,000 دج</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:var(--success-color)"></i> عينة مجانية مع كل طلب</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:var(--success-color)"></i> خصم 5% على جميع المنتجات</div>
+            </div>
+            <button class="btn btn-outline btn-block mb-2" onclick="openSubscribeModal('Monthly','Basic',2000)">اشتراك شهري — 2,000 DZD</button>
+            <button class="btn btn-primary btn-block" onclick="openSubscribeModal('Yearly','Basic',20000)">اشتراك سنوي — 20,000 DZD</button>
+        </div>
+
+        <!-- Monthly Products (Featured) -->
+        <div class="sub-card featured" id="card-monthly">
+            <div class="sub-badge" style="background:var(--primary-color);color:white">⭐ الأكثر شعبية</div>
+            <h3 style="font-size:22px;margin-bottom:12px">باقة منتجاتي</h3>
+            <div class="sub-price">5,000 <span>DZD / شهر</span></div>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px">(50,000 دج سنوياً)</p>
+            <div style="margin-bottom:24px">
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:var(--success-color)"></i> توصيل مجاني لجميع الطلبات</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:var(--success-color)"></i> باقة منتجات مفاجأة شهرياً</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:var(--success-color)"></i> خصم إضافي 10%</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:var(--success-color)"></i> أولوية في الدعم</div>
+            </div>
+            <button class="btn btn-outline btn-block mb-2" onclick="openSubscribeModal('Monthly','Monthly Products',5000)">اشتراك شهري — 5,000 DZD</button>
+            <button class="btn btn-primary btn-block" onclick="openSubscribeModal('Yearly','Monthly Products',50000)">اشتراك سنوي — 50,000 DZD</button>
+        </div>
+
+        <!-- Pro -->
+        <div class="sub-card pro-card" id="card-pro">
+            <div class="sub-badge" style="background:linear-gradient(135deg,#FFD700,#FFA500);color:#5D3A00">💎 VIP</div>
+            <h3 style="font-size:22px;margin-bottom:12px;color:#B8860B">باقة برو</h3>
+            <div class="sub-price" style="color:#B8860B">8,000 <span style="color:var(--text-muted)">DZD / شهر</span></div>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px">(80,000 دج سنوياً)</p>
+            <div style="margin-bottom:24px">
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:#DAA520"></i> كل مميزات الباقات السابقة</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:#DAA520"></i> شحن مجاني دائماً 💎</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:#DAA520"></i> منتجات مميزة Brands VIP</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:#DAA520"></i> هالة ذهبية على حسابك ✨</div>
+                <div class="sub-feature"><i data-lucide="check" style="width:16px;color:#DAA520"></i> دعم مخصص 24/7</div>
+            </div>
+            <button class="btn btn-block mb-2" style="border:2px solid #DAA520;color:#B8860B;border-radius:12px;padding:11px;font-weight:700;cursor:pointer;background:transparent" onclick="openSubscribeModal('Monthly','Pro',8000)">اشتراك شهري — 8,000 DZD</button>
+            <button class="btn btn-block" style="background:linear-gradient(135deg,#FFD700,#FFA500);color:#5D3A00;border:none;border-radius:12px;padding:11px;font-weight:700;cursor:pointer" onclick="openSubscribeModal('Yearly','Pro',80000)">اشتراك سنوي — 80,000 DZD</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+    let selectedPkg = null;
+    let selectedType = null;
+    let selectedPrice = 0;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await app.init();
+        checkSubscription();
+        lucide.createIcons();
+    });
+
+    async function checkSubscription() {
+        if (!app.user) return;
+        const res = await api.getSubscription(app.user.id);
+        if (res.success && res.subscription && res.subscription.status === 'Active') {
+            document.getElementById('current-sub-alert').classList.remove('hidden');
+            document.getElementById('current-sub-pkg').textContent = res.subscription.package;
+            document.getElementById('current-sub-type').textContent = res.subscription.type === 'Monthly' ? 'شهري' : 'سنوي';
+            document.getElementById('current-sub-end').textContent = res.subscription.end_date;
+        }
+    }
+
+    function openSubscribeModal(type, pkg, price) {
+        selectedType = type;
+        selectedPkg = pkg;
+        selectedPrice = price;
+
+        const typeLabel = type === 'Monthly' ? 'شهري' : 'سنوي';
+        document.getElementById('modal-pkg-name').textContent = `باقة ${pkg}`;
+        document.getElementById('modal-pkg-price').textContent = price.toLocaleString() + ` DZD / ${typeLabel}`;
+        
+        // Pro styling
+        const banner = document.getElementById('modal-banner');
+        if(pkg === 'Pro') {
+            banner.style.background = 'linear-gradient(135deg,#FFD700,#FFA500)';
+            banner.style.color = '#5D3A00';
+        } else {
+            banner.style.background = '';
+            banner.style.color = '';
+        }
+
+        // Fill user info
+        const infoDiv = document.getElementById('user-info-display');
+        const guestFields = document.getElementById('guest-sub-fields');
+        if (app.user) {
+            guestFields.classList.add('hidden');
+            infoDiv.innerHTML = `
+                <div class="user-info-row"><i data-lucide="user" style="width:16px;height:16px;color:var(--primary-color)"></i> <strong>${app.user.name}</strong></div>
+                <div class="user-info-row"><i data-lucide="mail" style="width:16px;height:16px;color:var(--primary-color)"></i> ${app.user.email}</div>
+            `;
+        } else {
+            infoDiv.innerHTML = '';
+            guestFields.classList.remove('hidden');
+        }
+
+        // Show step 1
+        showStep(1);
+        document.getElementById('sub-modal').classList.add('show');
+        lucide.createIcons();
+    }
+
+    function closeModal() {
+        document.getElementById('sub-modal').classList.remove('show');
+        // Reset
+        setTimeout(() => { showStep(1); }, 400);
+    }
+
+    function showStep(n) {
+        [1,2,3].forEach(i => {
+            const el = document.getElementById(`modal-step${i}`);
+            if(el) el.classList.toggle('hidden', i !== n);
+        });
+        document.getElementById('step1').classList.toggle('done', n >= 1);
+        document.getElementById('step2').classList.toggle('done', n >= 2);
+    }
+
+    function goToPayment() {
+        if (!app.user) {
+            const name = document.getElementById('sub-name').value;
+            const email = document.getElementById('sub-email').value;
+            if (!name || !email) { app.showToast('يرجى إدخال اسمك وبريدك الإلكتروني', 'error'); return; }
+        }
+        showStep(2);
+        lucide.createIcons();
+    }
+
+    function backToStep1() {
+        showStep(1);
+        lucide.createIcons();
+    }
+
+    async function confirmSubscription() {
+        const card = document.getElementById('pay-card').value;
+        const exp = document.getElementById('pay-exp').value;
+        const cvv = document.getElementById('pay-cvv').value;
+        const payName = document.getElementById('pay-name').value;
+        if (!card || !exp || !cvv || !payName) {
+            app.showToast('يرجى ملء بيانات الدفع كاملة', 'error'); return;
+        }
+
+        if (!app.user) {
+            app.showToast('يرجى تسجيل الدخول للاشتراك', 'error');
+            setTimeout(() => window.location.href = 'login.html', 1500);
+            return;
+        }
+
+        const btn = document.getElementById('confirm-sub-btn');
+        btn.textContent = 'جاري المعالجة...';
+        btn.disabled = true;
+
+        const res = await api.subscribe(app.user.id, selectedType, selectedPkg);
+        btn.textContent = 'تأكيد الدفع والاشتراك';
+        btn.disabled = false;
+
+        if (res.success) {
+            // Update local user state if Pro
+            if (selectedPkg === 'Pro') {
+                app.user.isPro = true;
+                authUtils.setUser(app.user);
+            }
+            showStep(3);
+            const typeLabel = selectedType === 'Monthly' ? 'الشهري' : 'السنوي';
+            document.getElementById('success-msg').textContent = `تم تفعيل باقة ${selectedPkg} بالاشتراك ${typeLabel} بنجاح!`;
+            lucide.createIcons();
+        } else {
+            app.showToast(res.message, 'error');
+        }
+    }
+
+    // Input formatting
+    document.addEventListener('DOMContentLoaded', () => {
+        const cardInput = document.getElementById('pay-card');
+        if(cardInput) {
+            cardInput.addEventListener('input', function() {
+                this.value = this.value.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim().slice(0,19);
+            });
+        }
+        const expInput = document.getElementById('pay-exp');
+        if(expInput) {
+            expInput.addEventListener('input', function() {
+                this.value = this.value.replace(/\D/g,'').replace(/^(\d{2})(\d)/,'$1/$2').slice(0,5);
+            });
+        }
+    });
+</script>
+</body>
+</html>

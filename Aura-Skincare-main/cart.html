@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سلة المشتريات | Aura</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/darkmode.js"></script>
+    <style>
+        .cart-item { display:flex; align-items:center; justify-content:space-between; padding:20px; border-bottom:1px solid var(--border-color); gap:15px; }
+        .cart-item-info { display:flex; align-items:center; gap:16px; flex:1; }
+        .cart-item-img { width:75px; height:75px; object-fit:cover; border-radius:10px; flex-shrink:0; }
+        .cart-item-title { font-weight:700; font-size:16px; color:var(--text-main); }
+        .cart-item-price { color:var(--primary-color); font-weight:bold; margin-top:4px; }
+        .cart-item-actions { display:flex; align-items:center; gap:10px; }
+        .qty-control { display:flex; align-items:center; gap:10px; background:var(--secondary-color); padding:5px 12px; border-radius:20px; }
+        .qty-btn { cursor:pointer; color:var(--text-main); font-size:18px; width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; transition:background .2s; }
+        .qty-btn:hover { background:var(--border-color); }
+        .qty-val { font-weight:bold; min-width:20px; text-align:center; }
+        .btn-trash { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--error-color); cursor:pointer; transition:background .2s; flex-shrink:0; }
+        .btn-trash:hover { background:rgba(192,97,110,.1); }
+        .checkout-box { background:var(--surface-color); padding:30px; border-radius:16px; box-shadow:var(--shadow-md); position:sticky; top:100px; }
+        .summary-row { display:flex; justify-content:space-between; margin-bottom:14px; font-size:15px; }
+        .summary-total { display:flex; justify-content:space-between; margin-top:18px; padding-top:18px; border-top:2px solid var(--border-color); font-size:22px; font-weight:bold; color:var(--primary-color); }
+        .wilaya-input { width:100%; padding:11px 14px; border-radius:10px; border:1px solid var(--border-color); font-family:inherit; background:var(--input-bg); color:var(--text-main); }
+        .wilaya-input:focus { outline:none; border-color:var(--primary-color); box-shadow:0 0 0 3px rgba(155,94,106,.1); }
+        /* Custom Confirm Dialog */
+        .confirm-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity .3s; }
+        .confirm-overlay.show { opacity:1; pointer-events:all; }
+        .confirm-box { background:var(--surface-color); border-radius:20px; padding:36px; max-width:360px; width:90%; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); transform:scale(.85); transition:transform .3s; }
+        .confirm-overlay.show .confirm-box { transform:scale(1); }
+        .confirm-icon { width:60px; height:60px; border-radius:50%; background:rgba(192,97,110,.1); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+        .confirm-title { font-size:18px; font-weight:700; margin-bottom:8px; }
+        .confirm-msg { color:var(--text-muted); font-size:14px; margin-bottom:24px; }
+        .confirm-btns { display:flex; gap:10px; }
+        .confirm-btns button { flex:1; padding:11px; border-radius:12px; font-weight:700; font-size:14px; cursor:pointer; border:none; transition:all .2s; }
+        .confirm-yes { background:var(--error-color); color:white; }
+        .confirm-yes:hover { opacity:.9; transform:translateY(-1px); }
+        .confirm-no { background:var(--secondary-color); color:var(--text-main); }
+        .confirm-no:hover { background:var(--border-color); }
+        /* Order Success */
+        .order-success { text-align:center; padding:60px 30px; }
+        .tracking-box { background:linear-gradient(135deg,#FFF9E6,#FFF3CC); border:2px dashed #FFD700; padding:20px 30px; border-radius:16px; margin:24px 0; font-size:22px; font-weight:bold; color:#B8860B; letter-spacing:3px; }
+        .success-icon { width:90px; height:90px; background:linear-gradient(135deg,#E8F5E9,#C8E6C9); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; }
+    </style>
+</head>
+<body>
+
+<!-- Custom Confirm Dialog -->
+<div class="confirm-overlay" id="confirm-overlay">
+    <div class="confirm-box">
+        <div class="confirm-icon"><i data-lucide="trash-2" style="color:var(--error-color);width:28px;height:28px;"></i></div>
+        <div class="confirm-title">حذف المنتج</div>
+        <div class="confirm-msg">هل أنت متأكد من حذف هذا المنتج من السلة؟</div>
+        <div class="confirm-btns">
+            <button class="confirm-no" onclick="closeConfirm()">إلغاء</button>
+            <button class="confirm-yes" onclick="confirmAction()">نعم، احذف</button>
+        </div>
+    </div>
+</div>
+
+<header>
+    <div class="container navbar">
+        <div class="logo"><a href="index.html">أورا للتجميل</a></div>
+        <button class="mobile-menu-btn" id="mobile-menu-btn"><i data-lucide="menu"></i></button>
+        <nav class="nav-links" id="nav-links">
+            <a href="index.html">الرئيسية</a>
+            <a href="products.html">المنتجات</a>
+            <a href="companies.html">الشركات</a>
+            <a href="subscriptions.html">الاشتراكات</a>
+        </nav>
+        <div class="nav-icons">
+            <a href="favorites.html" class="icon-btn" title="المفضلة"><i data-lucide="heart"></i><span class="badge hidden" id="fav-badge">0</span></a>
+            <a href="cart.html" class="icon-btn" title="سلة المشتريات" style="color:var(--primary-color)"><i data-lucide="shopping-bag"></i><span class="badge hidden" id="cart-badge">0</span></a>
+            <div id="user-menu"></div>
+        </div>
+    </div>
+</header>
+
+<div id="cart-main-view">
+    <div class="page-header" style="padding:30px 0">
+        <div class="container"><h1>سلة المشتريات</h1></div>
+    </div>
+
+    <div class="container mb-4">
+        <div id="cart-empty-msg" class="hidden" style="padding:80px;text-align:center">
+            <i data-lucide="shopping-cart" style="width:64px;height:64px;color:#ddd;margin-bottom:20px;display:block;margin:0 auto 20px;"></i>
+            <h3>سلة المشتريات فارغة حالياً</h3>
+            <a href="products.html" class="btn btn-primary mt-4">تسوق الآن</a>
+        </div>
+
+        <div class="grid" style="grid-template-columns:2fr 1fr;gap:30px" id="cart-content">
+            <div class="glass-effect" style="padding:0;overflow:hidden;height:fit-content" id="cart-items">
+                <div class="loading">جاري التحميل...</div>
+            </div>
+
+            <div>
+                <div class="checkout-box glass-effect">
+                    <h3 style="font-size:20px;margin-bottom:22px">ملخص الطلب</h3>
+                    <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotal">0 DZD</span></div>
+
+                    <div class="form-group" style="margin-bottom:6px">
+                        <label class="form-label" style="font-size:13px">🗺️ ولاية التوصيل</label>
+                        <input type="text" id="wilaya-input" list="wilayas" class="wilaya-input" placeholder="اكتب اسم الولاية..." oninput="handleWilayaInput()">
+                        <datalist id="wilayas"></datalist>
+                    </div>
+
+                    <div class="summary-row" style="margin-top:14px">
+                        <span>تكلفة التوصيل</span>
+                        <span id="shipping-price">——</span>
+                    </div>
+                    <p id="pro-free-shipping" class="hidden" style="color:#2E7D32;font-size:12px;text-align:center;font-weight:bold;margin:-8px 0 8px">💎 أنت عضو برو: الشحن مجاني!</p>
+
+                    <div class="summary-total"><span>الإجمالي</span><span id="total">0 DZD</span></div>
+
+                    <div id="guest-form" class="hidden" style="margin-top:22px;padding-top:22px;border-top:2px solid var(--border-color)">
+                        <h4 style="margin-bottom:14px;font-size:15px">📦 معلومات التوصيل</h4>
+                        <div class="form-group"><input type="text" id="g-name" class="form-control" placeholder="الاسم الكامل"></div>
+                        <div class="form-group"><input type="email" id="g-email" class="form-control" placeholder="البريد الإلكتروني"></div>
+                        <div class="form-group"><input type="tel" id="g-phone" class="form-control" placeholder="رقم الهاتف"></div>
+                        <div class="form-group"><textarea id="g-addr" class="form-control" placeholder="العنوان بالتفصيل" rows="2"></textarea></div>
+                    </div>
+
+                    <button class="btn btn-primary btn-block mt-4" id="btn-checkout" onclick="handleCheckout()">إتمام الطلب</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Order Success View -->
+<div id="success-view" class="container hidden">
+    <div class="glass-effect order-success mt-4">
+        <div class="success-icon"><i data-lucide="check-circle" style="width:50px;height:50px;color:#4CAF50"></i></div>
+        <h2 style="margin-bottom:10px">تم إرسال طلبك بنجاح! 🎉</h2>
+        <p style="color:var(--text-muted)">شكراً لثقتك بنا. احتفظي بكود التتبع لمتابعة طلبك.</p>
+        <div class="tracking-box" id="final-tracking-code">AURA-XXXXX</div>
+        <a href="index.html" class="btn btn-primary mt-4">العودة للرئيسية</a>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+    let currentSubtotal = 0;
+    let currentShipping = 0;
+    let isPro = false;
+    let wilayaRates = [];
+    let pendingAction = null; // For custom confirm dialog
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await app.init();
+        isPro = app.user?.isPro || false;
+        if(isPro) document.getElementById('pro-free-shipping').classList.remove('hidden');
+        await loadWilayas();
+        await loadCart();
+    });
+
+    // ── Custom Confirm ────────────────────────────
+    function showConfirm(action) {
+        pendingAction = action;
+        const overlay = document.getElementById('confirm-overlay');
+        overlay.classList.add('show');
+        lucide.createIcons();
+    }
+    function closeConfirm() {
+        document.getElementById('confirm-overlay').classList.remove('show');
+        pendingAction = null;
+    }
+    async function confirmAction() {
+        const action = pendingAction; // ← احفظ الدالة أولاً
+        closeConfirm();               // ← ثم أغلق (يمسح pendingAction)
+        if(action) await action();    // ← نفّذ الدالة المحفوظة
+    }
+
+    // ── Wilayas ───────────────────────────────────
+    async function loadWilayas() {
+        const res = await api.getShippingRates();
+        if(res.success) {
+            wilayaRates = res.rates;
+            const datalist = document.getElementById('wilayas');
+            res.rates.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.wilaya_name;
+                datalist.appendChild(opt);
+            });
+        }
+    }
+
+    function handleWilayaInput() {
+        const input = document.getElementById('wilaya-input').value;
+        const match = wilayaRates.find(r => r.wilaya_name === input);
+        if (match) {
+            if (isPro) {
+                currentShipping = 0;
+                document.getElementById('shipping-price').innerHTML = `<span style="text-decoration:line-through;color:#aaa;font-size:.85em">${match.price} DZD</span> <span style="color:#2E7D32;font-weight:bold">مجاني 💎</span>`;
+            } else {
+                currentShipping = parseFloat(match.price);
+                document.getElementById('shipping-price').textContent = currentShipping.toLocaleString() + ' DZD';
+            }
+        } else {
+            currentShipping = 0;
+            document.getElementById('shipping-price').textContent = '——';
+        }
+        document.getElementById('total').textContent = (currentSubtotal + currentShipping).toLocaleString() + ' DZD';
+    }
+
+    // ── Cart ──────────────────────────────────────
+    async function loadCart() {
+        const res = await api.getCart(app.user?.id || null, app.session_id);
+        const container = document.getElementById('cart-items');
+        if(!res.success || res.cart.length === 0) {
+            document.getElementById('cart-content').classList.add('hidden');
+            document.getElementById('cart-empty-msg').classList.remove('hidden');
+            return;
+        }
+        document.getElementById('cart-content').classList.remove('hidden');
+        document.getElementById('cart-empty-msg').classList.add('hidden');
+
+        currentSubtotal = 0;
+        container.innerHTML = res.cart.map(item => {
+            currentSubtotal += item.price * item.quantity;
+            const img = item.image && !item.image.includes('assets') ? item.image : 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=200&q=80';
+            return `
+            <div class="cart-item">
+                <div class="cart-item-info">
+                    <img src="${img}" class="cart-item-img">
+                    <div>
+                        <div class="cart-item-title">${item.name}</div>
+                        <div style="font-size:13px;color:var(--text-muted)">${item.brand}</div>
+                        <div class="cart-item-price">${parseFloat(item.price).toLocaleString()} DZD</div>
+                    </div>
+                </div>
+                <div class="cart-item-actions">
+                    <div class="qty-control">
+                        <button class="qty-btn" onclick="changeQty(${item.cart_id}, ${item.quantity}, -1)" title="تقليل">−</button>
+                        <span class="qty-val">${item.quantity}</span>
+                        <button class="qty-btn" onclick="changeQty(${item.cart_id}, ${item.quantity}, 1)" title="زيادة">+</button>
+                    </div>
+                    <button class="btn-trash" onclick="askDelete(${item.cart_id})" title="حذف من السلة">
+                        <i data-lucide="trash-2" style="width:18px;height:18px"></i>
+                    </button>
+                </div>
+            </div>`;
+        }).join('');
+
+        document.getElementById('subtotal').textContent = currentSubtotal.toLocaleString() + ' DZD';
+        handleWilayaInput();
+        lucide.createIcons();
+    }
+
+    function askDelete(cartId) {
+        showConfirm(async () => {
+            await api.removeFromCart(cartId);
+            await loadCart();
+            await app.updateBadges();
+        });
+    }
+
+    async function changeQty(cartId, currentQty, delta) {
+        const newQty = currentQty + delta;
+        if(newQty < 1) {
+            askDelete(cartId);
+            return;
+        }
+        await api.updateCartQty(cartId, newQty);
+        await loadCart();
+        await app.updateBadges();
+    }
+
+    // ── Checkout ──────────────────────────────────
+    async function handleCheckout() {
+        const wilayaInputVal = document.getElementById('wilaya-input').value;
+        const match = wilayaRates.find(r => r.wilaya_name === wilayaInputVal);
+        if (!match) { app.showToast('يرجى اختيار ولاية صحيحة من القائمة', 'error'); return; }
+
+        const checkoutData = {
+            user_id: app.user?.id || null,
+            session_id: app.session_id,
+            shipping_fee: currentShipping,
+            wilaya: wilayaInputVal
+        };
+
+        if (!app.user) {
+            const guestForm = document.getElementById('guest-form');
+            if (guestForm.classList.contains('hidden')) {
+                guestForm.classList.remove('hidden');
+                document.getElementById('btn-checkout').textContent = 'إرسال الطلب الآن ←';
+                guestForm.scrollIntoView({behavior:'smooth', block:'nearest'});
+                return;
+            }
+            checkoutData.guest_name = document.getElementById('g-name').value;
+            checkoutData.guest_email = document.getElementById('g-email').value;
+            checkoutData.guest_phone = document.getElementById('g-phone').value;
+            checkoutData.guest_address = document.getElementById('g-addr').value;
+            if (!checkoutData.guest_name || !checkoutData.guest_email || !checkoutData.guest_phone || !checkoutData.guest_address) {
+                app.showToast('يرجى ملء جميع بيانات التوصيل', 'error'); return;
+            }
+        }
+
+        document.getElementById('btn-checkout').textContent = 'جاري الإرسال...';
+        document.getElementById('btn-checkout').disabled = true;
+        const res = await api.checkout(checkoutData);
+        if (res.success) {
+            document.getElementById('cart-main-view').classList.add('hidden');
+            document.getElementById('success-view').classList.remove('hidden');
+            document.getElementById('final-tracking-code').textContent = res.tracking_code;
+            window.scrollTo({top:0, behavior:'smooth'});
+            localStorage.removeItem('session_id');
+            lucide.createIcons();
+        } else {
+            app.showToast(res.message, 'error');
+            document.getElementById('btn-checkout').textContent = 'إتمام الطلب';
+            document.getElementById('btn-checkout').disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

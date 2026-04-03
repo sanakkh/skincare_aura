@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول | Aura</title>
+    <link rel="stylesheet" href="css/style.css">
+ <script src="js/darkmode.js"></script> 
+</head>
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg-color);">
+    
+    <div class="product-card" style="width: 100%; max-width: 400px; padding: 40px;">
+        <div class="text-center mb-4">
+            <h1 class="logo mb-2">أورا للتجميل</h1>
+            <p style="color: var(--text-muted)">تسجيل الدخول لحسابك</p>
+        </div>
+        
+        <div id="alert-box" class="alert hidden"></div>
+        
+        <form id="auth-form" onsubmit="handleAuth(event)">
+            <input type="hidden" id="auth-type" value="login">
+            
+            <div id="name-group" class="form-group hidden">
+                <label class="form-label">الاسم الكامل</label>
+                <input type="text" id="name" class="form-control" placeholder="أدخل اسمك">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">البريد الإلكتروني</label>
+                <input type="email" id="email" class="form-control" placeholder="name@example.com" required>
+            </div>
+            
+            <div class="form-group mb-4">
+                <label class="form-label">كلمة المرور</label>
+                <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block" id="submit-btn" style="width: 100%">تسجيل الدخول</button>
+            
+            <div id="test-credentials" style="margin-top: 20px; padding: 15px; border: 1px dashed #d4a373; border-radius: 12px; background: #fffdfb; font-size: 13px; color: #555;">
+                <p style="font-weight: bold; color: var(--primary-color); margin-bottom: 5px;">بيانات التجريب (للتيست):</p>
+                <p>👤 <strong>المدير:</strong> admin@skincare.com</p>
+                <p>🛠️ <strong>الموظف:</strong> worker@skincare.com</p>
+                <p>🔑 <strong>كلمة المرور:</strong> <code style="background:#eee; padding:2px 5px; border-radius:4px;">password</code></p>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="index.html" class="text-primary d-block mb-2">العودة للرئيسية</a>
+                <span style="color: var(--text-muted)">ليس لديك حساب؟</span>
+                <button type="button" class="btn text-primary" onclick="toggleAuthType()" style="padding: 0; font-weight: 700;">إنشاء حساب</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        // Redirect if already logged in
+        if (authUtils.getUser()) window.location.href = 'dashboard.html';
+        
+        let isLogin = true;
+        
+        function toggleAuthType() {
+            isLogin = !isLogin;
+            document.getElementById('auth-type').value = isLogin ? 'login' : 'register';
+            document.getElementById('name-group').classList.toggle('hidden');
+            document.getElementById('name').required = !isLogin;
+            document.getElementById('submit-btn').textContent = isLogin ? 'تسجيل الدخول' : 'إنشاء حساب';
+            document.querySelector('.text-center p').textContent = isLogin ? 'تسجيل الدخول لحسابك' : 'إنشاء حساب جديد';
+            const toggleText = document.querySelector('.text-center span');
+            const toggleBtn = document.querySelector('.text-center button:last-child');
+            if (isLogin) {
+                toggleText.textContent = 'ليس لديك حساب؟';
+                toggleBtn.textContent = 'إنشاء حساب';
+            } else {
+                toggleText.textContent = 'لديك حساب بالفعل؟';
+                toggleBtn.textContent = 'تسجيل الدخول';
+            }
+        }
+        
+        async function handleAuth(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById('alert-box');
+            alertBox.classList.add('hidden');
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            let res;
+            if (isLogin) {
+                res = await api.login(email, password);
+                if (res.success) {
+                    authUtils.setUser(res.user);
+                    window.location.href = 'index.html';
+                }
+            } else {
+                const name = document.getElementById('name').value;
+                res = await api.register(name, email, password);
+                if (res.success) {
+                    toggleAuthType(); // switch back to login
+                    alertBox.textContent = res.message;
+                    alertBox.className = 'alert alert-success';
+                    alertBox.classList.remove('hidden');
+                    return;
+                }
+            }
+            
+            if (!res.success) {
+                alertBox.textContent = res.message;
+                alertBox.className = 'alert alert-error';
+                alertBox.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

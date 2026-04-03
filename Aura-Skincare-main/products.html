@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المنتجات | Aura</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+ <script src="js/darkmode.js"></script> 
+</head>
+<body>
+
+    <header>
+        <div class="container navbar">
+            <div class="logo"><a href="index.html">أورا للتجميل</a></div>
+            <button class="mobile-menu-btn" id="mobile-menu-btn"><i data-lucide="menu"></i></button>
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html">الرئيسية</a>
+                <a href="products.html" style="color: var(--primary-color);">المنتجات</a>
+                <a href="companies.html">الشركات</a>
+                <a href="subscriptions.html">الاشتراكات</a>
+            </nav>
+            <div class="nav-icons">
+                <a href="favorites.html" class="icon-btn" title="المفضلة"><i data-lucide="heart"></i><span class="badge hidden" id="fav-badge">0</span></a>
+                <a href="cart.html" class="icon-btn" title="سلة المشتريات"><i data-lucide="shopping-bag"></i><span class="badge hidden" id="cart-badge">0</span></a>
+                <div id="user-menu"></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-header">
+        <div class="container">
+            <h1>جميع المنتجات</h1>
+        </div>
+    </div>
+
+    <div class="container mb-4">
+        <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+            <!-- Sidebar -->
+            <aside style="width: 250px; flex-shrink: 0;">
+                <div class="product-card" style="padding: 20px;">
+                    <h3 class="mb-2">تصفية النتائج</h3>
+                    
+                    <div class="form-group">
+                        <label class="form-label">الفئة</label>
+                        <select id="filter-category" class="form-control" onchange="loadProducts()">
+                            <option value="all">الكل</option>
+                            <option value="Skincare">العناية بالبشرة</option>
+                            <option value="Hair Care">العناية بالشعر</option>
+                            <option value="Makeup">المكياج</option>
+                            <option value="Perfumes">العطور</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">الماركة</label>
+                        <select id="filter-brand" class="form-control" onchange="loadProducts()">
+                            <option value="all">الكل</option>
+                            <option value="Aura">Aura</option>
+                            <option value="Naturella">Naturella</option>
+                            <option value="Glamour">Glamour</option>
+                        </select>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Product Grid -->
+            <main style="flex: 1;">
+                <div id="products-grid" class="grid grid-3">
+                    <div class="loading">جاري تحميل المنتجات...</div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await app.init();
+            
+            const params = new URLSearchParams(window.location.search);
+            if(params.has('category')) document.getElementById('filter-category').value = params.get('category');
+            if(params.has('brand')) document.getElementById('filter-brand').value = params.get('brand');
+            
+            loadProducts();
+        });
+
+        async function loadProducts() {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = '<div class="loading">جاري تحميل المنتجات...</div>';
+            
+            const category = document.getElementById('filter-category').value;
+            const brand = document.getElementById('filter-brand').value;
+            
+            const res = await api.getProducts(category, brand);
+            if (res.success) {
+                const favRes = await api.getFavorites(app.user?.id || null, app.session_id);
+                if (favRes.success) favIds = favRes.favorites.map(f => f.id);
+                
+                if (res.products.length === 0) {
+                    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; background: white; border-radius: 8px;">لا توجد منتجات تطابق بحثك.</div>';
+                    return;
+                }
+                
+                grid.innerHTML = res.products.map(p => app.renderProductCard(p, favIds.includes(p.id))).join('');
+            } else {
+                grid.innerHTML = '<div class="alert alert-error">حدث خطأ أثناء تحميل المنتجات</div>';
+            }
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
